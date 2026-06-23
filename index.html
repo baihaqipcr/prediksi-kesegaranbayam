@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>Klasifikasi Kesegaran Bayam - CNN</title>
+
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --deep-spinach: #1B4332;
+      --accent-green: #40916C;
+      --mint: #95D5B2;
+      /* Panel Glassmorphism di Latar Putih */
+      --glass-bg: rgba(255, 255, 255, 1);
+      --glass-border: rgba(0, 0, 0, 0.08);
+      --glass-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    /* SCROLL BEHAVIOR: Untuk efek transisi gulir yang mulus saat menu navbar ditekan */
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 100px; /* Offset agar bagian yang dituju tidak tertutup navbar fixed */
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      background-color: #fcfcfc;
+      color: #1B4332;
+      line-height: 1.6;
+      min-height: 100vh;
+      padding-bottom: 50px;
+      padding-top: 80px; /* Ruang untuk navbar fixed di atas */
+    }
+
+    /* ========================================= */
+    /* NAVBAR GLASSMORPHISM SILUET HIJAU         */
+    /* ========================================= */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 75px;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      /* Siluet bayangan hijau lembut di bawah navbar */
+      box-shadow: 0 10px 30px rgba(64, 145, 108, 0.12);
+      z-index: 1000;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 5%;
+      transition: all 0.3s ease;
+    }
+
+    /* Garis gradasi hijau menyala di dasar navbar */
+    .navbar::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--mint), var(--accent-green), transparent);
+    }
+
+    .nav-brand {
+      font-weight: 700;
+      font-size: 1.3rem;
+      color: var(--deep-spinach);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .nav-brand span {
+      color: var(--accent-green);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 35px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--deep-spinach);
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: color 0.3s ease;
+      position: relative;
+      padding: 5px 0;
+    }
+
+    .nav-links a::before {
+      content: '';
+      position: absolute;
+      width: 0%;
+      height: 2px;
+      bottom: 0;
+      left: 0;
+      background: linear-gradient(90deg, var(--accent-green), var(--mint));
+      transition: width 0.3s ease;
+      border-radius: 2px;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-green);
+    }
+
+    .nav-links a:hover::before {
+      width: 100%;
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none; /* Sembunyikan link di layar kecil (opsional bisa dibuat hamburger menu) */
+      }
+    }
+    /* ========================================= */
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Glassmorphism Reusable Class */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      border-radius: 24px;
+      padding: 40px;
+      margin-bottom: 40px;
+      transition: transform 0.3s ease;
+      color: #1B4332;
+    }
+
+    .glass-panel:hover {
+      transform: translateY(-5px);
+    }
+
+    /* Header & Title */
+    .hero {
+      text-align: center;
+      margin-top: 20px;
+      margin-bottom: 50px;
+    }
+
+    .hero h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #1B4332;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      font-size: 1.1rem;
+      color: #1B4332;
+    }
+
+    /* Section Headings */
+    h2.section-title {
+      font-size: 1.8rem;
+      color: var(--accent-green);
+      margin-bottom: 20px;
+      border-bottom: 2px solid rgba(64, 145, 108, 0.3);
+      padding-bottom: 10px;
+      display: inline-block;
+    }
+
+    /* Grid Layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2,
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Form & Upload Styles */
+    fieldset {
+      border: none;
+      margin-bottom: 20px;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      background: #f9f9f9;
+      border: 1px solid var(--accent-green);
+      border-radius: 12px;
+      color: #1B4332;
+      outline: none;
+      margin-top: 10px;
+    }
+
+    input[type="file"]::file-selector-button {
+      background: var(--accent-green);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 15px;
+    }
+
+    .main-button {
+      background: var(--accent-green);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(64, 145, 108, 0.3);
+    }
+
+    .main-button:hover {
+      background: var(--deep-spinach);
+      transform: translateY(-2px);
+    }
+
+    /* Result Styling for AJAX innerHTML */
+    #status {
+      font-weight: 600;
+      font-size: 1.1rem;
+      margin-bottom: 15px;
+      color: var(--accent-green);
+    }
+
+    .glass-result {
+      background: rgba(20, 50, 30, 0.05);
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px solid var(--glass-border);
+      margin-top: 10px;
+      color: #1B4332;
+    }
+
+    .glass-result h4 {
+      color: #1B4332;
+      font-size: 1.3rem;
+      margin-bottom: 10px;
+    }
+
+    .glass-result ul,
+    .glass-result ol {
+      padding-left: 20px;
+      margin-top: 10px;
+      margin-bottom: 15px;
+    }
+
+    .glass-result li {
+      margin-bottom: 5px;
+      font-size: 0.95rem;
+    }
+
+    /* ===== TIM PENGEMBANG ===== */
+    .team-section {
+      margin-top: 80px;
+    }
+
+    .team-grid {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .team-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      border-radius: 20px;
+      padding: 32px 24px;
+      text-align: center;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.2s ease;
+      color: #1B4332;
+    }
+
+    .team-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .team-avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: #e0f2e9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      border: 3px solid #95D5B2;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .team-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+    }
+
+    .team-card h3 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      color: #1B4332;
+    }
+
+    .role-badge {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #40916C;
+      background: rgba(149, 213, 178, 0.2);
+      border: 1px solid rgba(149, 213, 178, 0.3);
+      padding: 6px 16px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+      letter-spacing: 0.02em;
+    }
+
+    .team-desc {
+      font-size: 14px;
+      color: #1B4332;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .nim {
+      display: block;
+      margin-top: 8px;
+      font-weight: 500;
+      font-size: 14px;
+      color: #1B4332;
+    }
+
+    @media (max-width: 768px) {
+      .team-grid {
+        flex-direction: column;
+        gap: 20px;
+      }
+    }
+
+    .freshness-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 25px;
+      width: 100%;
+      padding: 10px 0;
+    }
+
+    .ui-card-immersive {
+      position: relative;
+      height: 460px;
+      border-radius: 32px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      background: #111;
+    }
+
+    .ui-card-immersive:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+    }
+
+    .ui-card-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .ui-card-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom,
+          rgba(0, 0, 0, 0) 20%,
+          rgba(0, 0, 0, 0.4) 50%,
+          rgba(0, 0, 0, 0.85) 80%,
+          rgba(0, 0, 0, 0.95) 100%);
+      z-index: 2;
+    }
+
+    .ui-card-content {
+      position: relative;
+      z-index: 3;
+      padding: 25px;
+      color: #ffffff;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .ui-card-badges {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ui-badge {
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffffff;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .ui-card-title {
+      font-size: 1.45rem;
+      font-weight: 600;
+      margin: 0 0 10px 0;
+      color: #ffffff;
+    }
+
+    .ui-card-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 20px 0;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .ui-card-list li {
+      margin-bottom: 6px;
+      display: flex;
+      align-items: flex-start;
+    }
+
+    .ui-card-list li::before {
+      content: "•";
+      color: rgba(255, 255, 255, 0.5);
+      font-weight: bold;
+      display: inline-block;
+      width: 12px;
+    }
+
+    .ui-card-button {
+      background: #ffffff;
+      color: #111111;
+      border: none;
+      border-radius: 30px;
+      padding: 12px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      transition: background 0.2s, transform 0.1s;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .ui-card-button:hover {
+      background: #f2f2f2;
+    }
+
+    .ui-card-button:active {
+      transform: scale(0.98);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 80px;
+      font-size: 0.9rem;
+      color: #1B4332;
+      padding-top: 20px;
+      border-top: 1px solid rgba(0, 0, 0, 0.05);
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <a href="#" class="nav-brand">🌿 Prediksi Tingkat Kesegaran Sayur<span>Bayam</span></a>
+    <ul class="nav-links">
+      <li><a href="#beranda">Beranda</a></li>
+      <li><a href="#informasi">Informasi</a></li>
+      <li><a href="#kategori">Kategori Label</a></li>
+      <li><a href="#prediksi">Prediksi Gambar</a></li>
+      <li><a href="#tim">Tim Developer</a></li>
+    </ul>
+  </nav>
+
+  <div class="container">
+
+    <header class="hero" id="beranda">
+      <h1>Klasifikasi Tingkat Kesegaran Bayam</h1>
+      <p>Berbasis Citra Menggunakan Metode Convolutional Neural Networks (CNN)</p>
+    </header>
+
+    <section class="glass-panel" id="informasi">
+      <h2 class="section-title">Informasi Proyek & Evaluasi</h2>
+      <p style="text-align: justify; margin-bottom: 15px;">
+        Bayam (Amaranthus sp.) merupakan salah satu komoditas sayuran hijau yang banyak
+        dikonsumsi oleh masyarakat Indonesia. Kandungan gizi yang terdapat dalam bayam, antara lain
+        zat besi, vitamin A, vitamin C, asam folat, dan berbagai antioksidan, menjadikannya bahan
+        pangan yang bernilai tinggi dari aspek kesehatan. Namun, kualitas gizi tersebut sangat
+        bergantung pada tingkat kesegaran bayam pada saat dikonsumsi.
+        Bayam yang tidak segar atau telah mengalami pembusukan berpotensi kehilangan kandungan
+        gizinya secara signifikan, bahkan dapat mengandung senyawa nitrit berbahaya akibat aktivitas
+        bakteri pada kondisi penyimpanan yang tidak tepat. Oleh karena itu, kemampuan untuk
+        mendeteksi tingkat kesegaran bayam secara cepat dan akurat merupakan hal yang relevan, baik
+        bagi konsumen, pedagang, maupun pelaku industri pangan.
+        Metode inspeksi visual konvensional yang dilakukan oleh manusia bersifat subjektif dan tidak
+        konsisten. Untuk mengatasi keterbatasan ini, pendekatan berbasis kecerdasan buatan, khususnya
+        teknik klasifikasi citra menggunakan <strong>Convolutional Neural Networks (CNN)</strong>, menawarkan
+        solusi yang lebih objektif dan dapat diterapkan secara otomatis melalui sistem berbasis web.
+      </p>
+      <p
+        style="text-align: justify; background: #f9f9f9; padding: 15px; border-radius: 12px; border-left: 4px solid var(--accent-green); color: #1B4332;">
+        <strong>Evaluasi Dataset Proyek:</strong> Selama pengembangan, ditemukan tantangan berupa keambiguan pada tahap
+        pengumpulan dataset. Sebagian data latih menampilkan foto bayam per helai daun, sementara sebagian lainnya
+        difoto dalam bentuk satu ikat penuh sayur bayam. Hal ini menjadi bahan evaluasi perbaikan arsitektur ke depannya
+        agar ekstraksi fitur oleh model dapat lebih konsisten dan akurat.
+      </p>
+
+      <div style="margin-top: 40px; text-align: center;">
+        <h3 style="color: var(--accent-green); margin-bottom: 20px; font-size: 1.4rem;">Alur Prediksi Klasifikasi CNN
+        </h3>
+
+        <div
+          style="width: 100%; min-height: 200px; background: #eef8f3; border-radius: 12px; margin-bottom: 25px; display: flex; align-items: center; justify-content: center; border: 2px dashed #95D5B2; padding: 20px; overflow: hidden;">
+          <span style="color: #40916C; font-size: 1rem; font-weight: 500;">
+            <img src="assets/images/flowchart-prediksibayam-clean.png" alt="Flowchart Alur CNN"
+              style="max-width: 100%; max-height: 100%;">
+          </span>
+        </div>
+
+        <div
+          style="text-align: left; background: rgba(0, 0, 0, 0.02); padding: 25px; border-radius: 16px; border: 1px solid rgba(0, 0, 0, 0.05);">
+          <h4 style="color: #1B4332; margin-bottom: 15px; font-size: 1.15rem;">Penjelasan Tahapan Prediksi:</h4>
+          <ol style="color: #1B4332; padding-left: 20px; line-height: 1.8; font-size: 0.95rem;">
+            <li style="margin-bottom: 8px;"><strong>Input Citra:</strong> Pengguna mengunggah gambar sayur bayam (baik
+              per helai maupun seikat) melalui antarmuka halaman web.</li>
+            <li style="margin-bottom: 8px;"><strong>Preprocessing:</strong> Sistem memproses gambar tersebut secara
+              otomatis (seperti melakukan <em>resize</em>/penyesuaian ukuran gambar dan normalisasi piksel) agar sesuai
+              dengan format matriks yang diterima oleh model.</li>
+            <li style="margin-bottom: 8px;"><strong>Ekstraksi Fitur (Convolutional Layers):</strong> Citra melewati
+              lapisan-lapisan konvolusi untuk mendeteksi fitur-fitur penting, mulai dari bentuk dasar, warna daun,
+              hingga detail tekstur seperti kerutan atau bercak layu.</li>
+            <li style="margin-bottom: 8px;"><strong>Klasifikasi (Fully Connected Layers):</strong> Fitur yang telah
+              diekstrak kemudian diproses oleh lapisan saraf tiruan (<em>Dense layer</em>) untuk menghitung probabilitas
+              matematis dari masing-masing kelas kesegaran.</li>
+            <li><strong>Output Hasil:</strong> Model memberikan keputusan akhir dan mengembalikan hasil prediksi (Segar,
+              Kurang Segar, atau Tidak Segar) beserta tips penanganannya ke layar pengguna.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="glass-panel" id="kategori">
+      <h2 class="section-title">Kategori Kesegaran (Data Label)</h2>
+      <div class="freshness-grid">
+
+        <div class="ui-card-immersive">
+          <img src="assets/images/bayam-segar.png" alt="Bayam Segar" class="ui-card-bg">
+          <div class="ui-card-overlay"></div>
+          <div class="ui-card-content">
+            <div class="ui-card-badges">
+              <span class="ui-badge">🌿 Segar</span>
+              <span class="ui-badge">Nutrisi 100%</span>
+            </div>
+            <h3 class="ui-card-title">Bayam Segar</h3>
+            <ul class="ui-card-list">
+              <li>Daun berwarna hijau cerah merata</li>
+              <li>Tekstur daun renyah dan kaku</li>
+              <li>Batang kokoh tidak layu</li>
+            </ul>
+            <button class="ui-card-button">Sangat Layak Konsumsi</button>
+          </div>
+        </div>
+
+        <div class="ui-card-immersive">
+          <img src="assets/images/bayam-kurang-segar.png" alt="Bayam Kurang Segar" class="ui-card-bg">
+          <div class="ui-card-overlay"></div>
+          <div class="ui-card-content">
+            <div class="ui-card-badges">
+              <span class="ui-badge">🍂 Kurang Segar</span>
+              <span class="ui-badge">Segera Masak</span>
+            </div>
+            <h3 class="ui-card-title">Kurang Segar</h3>
+            <ul class="ui-card-list">
+              <li>Warna hijau mulai agak memudar</li>
+              <li>Ujung daun sedikit melayu/lemas</li>
+              <li>Kandungan gula dan air menurun</li>
+            </ul>
+            <button class="ui-card-button">Olah Hari Ini</button>
+          </div>
+        </div>
+
+        <div class="ui-card-immersive">
+          <img src="assets/images/bayam-tidak-segar.png" alt="Bayam Tidak Segar" class="ui-card-bg">
+          <div class="ui-card-overlay"></div>
+          <div class="ui-card-content">
+            <div class="ui-card-badges">
+              <span class="ui-badge">🥀 Busuk</span>
+              <span class="ui-badge">Risiko Bakteri</span>
+            </div>
+            <h3 class="ui-card-title">Tidak Segar / Busuk</h3>
+            <ul class="ui-card-list">
+              <li>Daun layu, keriput, atau menguning</li>
+              <li>Muncul bercak hitam atau cokelat</li>
+              <li>Tekstur berlendir atau hancur</li>
+            </ul>
+            <button class="ui-card-button" style="background: #e63946; color: #fff;">Rekomendasi Dibuang</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="glass-panel grid-2" id="prediksi">
+      <div>
+        <h2 class="section-title">Uji Citra Bayam</h2>
+        <p style="margin-bottom: 20px; color: #1B4332;">Silakan unggah gambar daun atau ikat sayur bayam untuk diproses
+          oleh model CNN kami.</p>
+
+        <form id="form-prediksi" name="file" enctype="multipart/form-data" method="POST">
+          <fieldset>
+            <label for="file" style="font-weight: 500; color: #1B4332;">Pilih Gambar (.jpg/.png):</label>
+            <input type="file" name="file" id="file" required>
+          </fieldset>
+          <fieldset>
+            <button type="submit" id="uploadButton" class="main-button">Proses Prediksi</button>
+          </fieldset>
+        </form>
+      </div>
+
+      <div>
+        <h2 class="section-title">Hasil Prediksi</h2>
+        <div id="status">Belum ada file diproses.</div>
+        <div id="hasil"></div>
+      </div>
+    </section>
+
+    <section class="team-section" id="tim">
+      <div class="section-heading" style="text-align: center; margin-bottom: 40px;">
+        <h2 class="section-title">Tim Pengembang Projek</h2>
+        <p style="color: #1B4332;">Aplikasi ini dikembangkan oleh mahasiswa untuk keperluan pemenuhan tugas akademik.
+        </p>
+      </div>
+
+      <div class="team-grid">
+        <div class="team-card">
+          <div class="team-avatar">
+            <img src="assets/images/baihaqi.jpeg" alt="Foto Muhammad Baihaqi Haikal">
+          </div>
+          <h3>Muhammad Baihaqi Haikal</h3>
+          <span class="role-badge">Front-End Developer</span>
+          <p class="team-desc">Bertanggung jawab merancang antarmuka (UI/UX) web, integrasi AJAX, dan penyusunan konten,
+            dan Deployment API prediksi.</p>
+          <span class="nim">NIM. 2457301088</span>
+        </div>
+
+        <div class="team-card">
+          <div class="team-avatar">
+            <img src="assets/images/vanesya.png" alt="Foto Vanesya Wilyan">
+          </div>
+          <h3>Vanesya Wilyan</h3>
+          <span class="role-badge">Machine Learning Engineer</span>
+          <p class="team-desc">Bertanggung jawab atas pengumpulan dataset, pelatihan model CNN, dan Implementasi
+            Training dan Testing Model.</p>
+          <span class="nim">NIM. 2457301148</span>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>Copyright &copy; 2026 Praktikum Penambangan Data - Kelompok Bayam.</p>
+    </footer>
+
+  </div>
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+
+  <script>
+    $(document).ready(function () {
+      'use strict';
+
+      $('#uploadButton').on('click', function (event) {
+        var data;
+        event.stopPropagation();
+        event.preventDefault();
+
+        if (!$('#file').val()) {
+          $('#status').html('<div style="color: #d15252;">Silakan pilih file gambar terlebih dahulu!</div>');
+          return;
+        }
+
+        $('#status').html('<div style="color: var(--accent-green);">Sedang memproses citra...</div>');
+        $('#hasil').empty();
+
+        data = new FormData();
+        data.append('file', $('input[id="file"]')[0].files[0]);
+
+        $.ajax({
+          url: 'https://dec2-34-57-99-211.ngrok-free.app/predict',
+          type: 'POST',
+          data: data,
+          cache: false,
+          dataType: 'json',
+          processData: false,
+          contentType: false,
+          timeout: 0,
+          mimeType: "multipart/form-data",
+          success: function (json) {
+            console.log(json);
+
+            if (json.success == true) {
+              $('#status').html('<div>✅ File berhasil diproses!</div>');
+            } else {
+              $('#status').html('<div style="color: #d15252;">❌ File gagal diproses!</div>');
+            }
+
+            if (json.label == 1) {
+              $('#hasil').html(
+                '<div class="glass-result">' +
+                '<h4>🌿 Hasil: Bayam Segar</h4>' +
+                '<p><strong>Kondisi:</strong> Daun hijau segar, tekstur renyah, nutrisi maksimal, dan sangat layak konsumsi.</p>' +
+                '<br><b>✨ Manfaat Bayam Segar:</b>' +
+                '<ul>' +
+                '<li>Mencegah anemia karena kaya zat besi</li>' +
+                '<li>Menjaga kesehatan mata (Vitamin A)</li>' +
+                '<li>Meningkatkan sistem kekebalan tubuh</li>' +
+                '<li>Kaya akan antioksidan pelindung sel</li>' +
+                '</ul>' +
+                '</div>'
+              );
+
+            } else if (json.label == 2) {
+              $('#hasil').html(
+                '<div class="glass-result" style="border-color: #c9b13f; color: #1B4332;">' +
+                '<h4 style="color: #1B4332;">🍂 Hasil: Bayam Kurang Segar</h4>' +
+                '<p><strong>Kondisi:</strong> Daun mulai sedikit layu, warna agak memudar, dan kandungan air/nutrisi mulai menurun.</p>' +
+                '<br><b>⚠️ Catatan:</b>' +
+                '<ul>' +
+                '<li>Masih aman untuk dikonsumsi, namun disarankan untuk segera diolah/dimasak hari ini juga.</li>' +
+                '</ul>' +
+                '</div>'
+              );
+
+            } else {
+              $('#hasil').html(
+                '<div class="glass-result" style="border-color: #d15252; color: #1B4332;">' +
+                '<h4 style="color: #1B4332;">🥀 Hasil: Bayam Tidak Segar / Busuk</h4>' +
+                '<p><strong>Kondisi:</strong> Daun layu keriput, muncul bercak cokelat/hitam, berlendir, dan sama sekali tidak layak konsumsi.</p>' +
+                '<br><b>🚫 Mengapa tidak layak konsumsi?</b>' +
+                '<ol>' +
+                '<li><strong>Mikroorganisme:</strong> Sayuran berlendir menandakan berkembangnya bakteri atau jamur.</li>' +
+                '</ol>' +
+                '</div>'
+              );
+            }
+          },
+          error: function (jqXHR, textStatus, errorThrown) {
+            console.log('Error: ' + errorThrown);
+            $('#status').html('<div style="color: #d15252;">❌ Terjadi kesalahan saat menghubungi Server/API. Pastikan Ngrok aktif.</div>');
+          }
+        });
+      });
+    });
+  </script>
+</body>
+
+</html>
